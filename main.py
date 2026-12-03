@@ -1,30 +1,36 @@
-"""Where the GPS Finally Gives Up — make.fun bounty entry #96.
+#!/usr/bin/env python3
+"""Where the GPS Finally Gives Up.
 
-Writes the one line a GPS says out loud at the moment it finally
-gives up on you, to /output/entry.txt.
-Standard library only.
+Writes exactly one line to /output/entry.txt: the GPS confesses it stopped
+leading and has been following you instead. Stdlib only, deterministic.
 """
 
-LINE = "I've been following you for the last ten minutes. I have no idea where we are either."
+from pathlib import Path
 
-OUTPUT_PATH = "/output/entry.txt"
+LINE = "Turns out I've been following you for the last ten minutes. I have no idea where we are either."
+
+OUTPUT_DIR = Path("/output")
+OUTPUT_FILE = OUTPUT_DIR / "entry.txt"
+
+MAX_CHARS = 200
 
 
-def main() -> None:
-    line = LINE.strip()
-    if not line:
+def validate(line: str) -> str:
+    """Reject anything that is not a single, non-blank, short UTF-8 line."""
+    if not line or not line.strip():
         raise ValueError("entry line must not be blank")
     if "\n" in line or "\r" in line:
         raise ValueError("entry must be a single line")
-    if not 1 <= len(line) <= 200:
-        raise ValueError(f"entry must be 1-200 chars, got {len(line)}")
-    line.encode("utf-8")  # fail loudly if not valid UTF-8
+    if len(line) > MAX_CHARS:
+        raise ValueError(f"entry is {len(line)} chars, over the {MAX_CHARS} limit")
+    line.encode("utf-8")  # raises if not valid UTF-8 text
+    return line
 
-    import os
 
-    os.makedirs("/output", exist_ok=True)
-    with open(OUTPUT_PATH, "w", encoding="utf-8", newline="\n") as f:
-        f.write(line + "\n")
+def main() -> None:
+    line = validate(LINE)
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    OUTPUT_FILE.write_text(line + "\n", encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":
